@@ -1,0 +1,8 @@
+{
+  "appId": "com.gurud.wildtrailrescue",
+  "appName": "Wildtrail Rescue",
+  "webDir": "web",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}

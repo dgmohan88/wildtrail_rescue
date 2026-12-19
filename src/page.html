@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1815">
+  <meta name="description" content="Guide wild animals through 1,200 mazes in Wildtrail Rescue.">
+  <title>Wildtrail Rescue</title>
+  <!-- STYLES -->
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+  <main class="game-shell">
+    <div class="layout">
+      <header class="topbar">
+        <div class="wordmark"><span class="brand-icon" aria-hidden="true">✦</span> Wildtrail <span>Rescue</span></div>
+        <div class="top-actions">
+          <button id="sound-toggle" class="sound-button" type="button" aria-label="Game sound" aria-pressed="true"><span aria-hidden="true">♪</span></button>
+          <button class="map-button" id="map" type="button"><span class="map-icon" aria-hidden="true"></span> Trail map</button>
+        </div>
+      </header>
+
+      <section class="habitat-card" aria-labelledby="habitat">
+        <div class="habitat-info">
+          <p class="habitat-level" id="progress">Level 1 of 1,200</p>
+          <h1 id="habitat">Fernwood</h1>
+          <p class="mission" id="mission">Guide the fox to the exit.</p>
+        </div>
+        <img id="animal-portrait" class="animal-portrait" src="__FOX_ART__" alt="" width="240" height="240">
+      </section>
+
+      <section class="play-area" aria-label="Maze">
+        <div class="board-panel">
+          <div class="hud">
+            <div class="board-meta"><span class="board-meta-icon" aria-hidden="true">⟐</span><span id="remaining">5 × 5 maze</span></div>
+            <div class="clock"><span class="clock-icon" aria-hidden="true"></span><span class="sr-only">Time</span><span id="timer" role="timer" aria-live="off">00:00</span></div>
+          </div>
+          <div class="board-frame">
+            <svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="Animal escape maze" role="img"><!-- BOARD --></svg>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="retry-button" id="restart" type="button"><span class="action-icon" aria-hidden="true">↻</span> Retry</button>
+          <button class="hint primary" id="hint" type="button"><span class="action-icon" aria-hidden="true">✧</span> <span id="hint-label">Hint</span></button>
+        </div>
+        <p id="status" class="status" role="status">Start on the animal and draw to the exit.</p>
+        <p id="file-fallback" class="status">Open this file in Chrome or Safari to play.</p>
+        <button id="privacy" class="legal" type="button" hidden>Ad privacy options</button>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="level-dialog" aria-labelledby="map-title">
+    <div class="dialog-head">
+      <div><h2 id="map-title">Trail map</h2><p id="map-total">0 of 1,200 rescued</p></div>
+      <button class="icon-button" type="button" aria-label="Close trail map" data-close>×</button>
+    </div>
+    <div class="map-controls">
+      <button class="icon-button" id="chapter-prev" type="button" aria-label="Previous chapter">‹</button>
+      <label class="sr-only" for="chapter">Chapter</label>
+      <select id="chapter"></select>
+      <button class="icon-button" id="chapter-next" type="button" aria-label="Next chapter">›</button>
+    </div>
+    <!-- TEST LEVEL CONTROL -->
+    <div id="levels" class="levels"></div>
+  </dialog>
+  <dialog id="win-dialog" class="results" aria-labelledby="win-title">
+    <div class="rescue-portrait"><img id="rescued" src="__FOX_ART__" alt="" width="160" height="160"></div>
+    <h2 id="win-title">Animal rescued!</h2>
+    <p id="finish-time"></p>
+    <p id="wins"></p>
+    <div class="dialog-actions">
+      <button id="win-map" type="button">Trail map</button>
+      <button id="next" class="primary" type="button">Next trail <span aria-hidden="true">→</span></button>
+    </div>
+  </dialog>
+  <dialog id="reward-dialog" aria-labelledby="reward-title">
+    <h2 id="reward-title">Unlock a hint</h2>
+    <p id="reward-copy">Watch a rewarded ad to reveal the next part of the route.</p>
+    <div class="dialog-actions">
+      <button type="button" data-close>Cancel</button>
+      <button id="watch" class="primary" type="button">Watch ad</button>
+    </div>
+  </dialog>
+  <!-- GAME -->
+</body>
+</html>

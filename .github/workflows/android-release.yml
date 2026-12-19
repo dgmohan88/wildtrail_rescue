@@ -1,0 +1,142 @@
+name: Android build and Google Play release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Google Play release track
+        type: choice
+        required: true
+        default: production
+        options:
+          - production
+          - internal
+          - alpha
+          - beta
+      release_status:
+        description: Save a draft or request a full rollout subject to Google Play review
+        type: choice
+        required: true
+        default: draft
+        options:
+          - draft
+          - completed
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build Android APK and AAB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Ensure Android SDK packages are available
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
+            sdkmanager --install "platforms;android-36" "build-tools;35.0.0"
+          fi
+
+      - name: Install, test, and sync
+        run: |
+          npm ci
+          npm test
+          npm run setup:mobile -- android
+
+      - name: Assemble Android builds
+        working-directory: android
+        run: ./gradlew --console=plain --no-daemon :app:assembleDebug :app:bundleRelease
+
+      - name: Save debug APK
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: wildtrail-rescue-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Save unsigned release bundle
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: wildtrail-rescue-unsigned-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    name: Sign and upload to Google Play
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: google-play-wildtrail-rescue
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: wildtrail-rescue-unsigned-aab
+          path: ${{ runner.temp }}/wildtrail-unsigned
+
+      - name: Sign the release bundle with the Play upload key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for secret in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!secret}" ]]; then
+              echo "::error::Add the $secret repository secret before running a Google Play release."
+              exit 1
+            fi
+          done
+
+          umask 077
+          keystore="$(mktemp "$RUNNER_TEMP/wildtrail-upload-XXXXXX")"
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          jarsigner -keystore "$keystore" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD \
+            -signedjar "$RUNNER_TEMP/wildtrail-rescue-signed.aab" \
+            "$RUNNER_TEMP/wildtrail-unsigned/app-release.aab" "$ANDROID_KEY_ALIAS"
+          jarsigner -verify "$RUNNER_TEMP/wildtrail-rescue-signed.aab"
+
+      - name: Upload the signed bundle
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.gurud.wildtrailrescue
+          releaseFiles: ${{ runner.temp }}/wildtrail-rescue-signed.aab
+          tracks: ${{ inputs.track }}
+          status: ${{ inputs.release_status }}
+          changesNotSentForReview: ${{ inputs.release_status == 'draft' }}
+          whatsNewDirectory: play-store/whats-new
