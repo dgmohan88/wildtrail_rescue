@@ -1,0 +1,21 @@
+/.DS_Store
+/node_modules/
+/web/
+/preview/
+/Wildtrail-Rescue-Preview.html
+/android/app/src/debug/assets/public/
+/android/app/src/release/assets/public/
+
+# Local credentials and release outputs
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.apk
+*.aab
+google-services.json
+play-service-account*.json
+gha-creds-*.json
